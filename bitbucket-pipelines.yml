@@ -1,0 +1,20 @@
+image: node:18
+
+pipelines:
+  branches:
+    main:
+      - step:
+          name: Deploy to Cloudflare Workers
+          caches:
+            - node
+          script:
+            # Install dependencies
+            - npm ci
+            
+            # Build Astro site
+            - npm run build
+            
+            # Deploy to Cloudflare
+            - npx wrangler deploy
+          artifacts:
+            - dist/**

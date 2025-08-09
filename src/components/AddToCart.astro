@@ -1,0 +1,103 @@
+---
+export interface Props {
+  productId: string;
+  productName: string;
+  price: number;
+  stripePriceId?: string;
+}
+
+const { productId, productName, price, stripePriceId } = Astro.props;
+---
+
+<button 
+  class="add-to-cart-btn"
+  data-product-id={productId}
+  data-product-name={productName}
+  data-price={price}
+  data-stripe-price-id={stripePriceId}
+>
+  Add to Cart
+</button>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const buttons = document.querySelectorAll('.add-to-cart-btn');
+    
+    buttons.forEach(button => {
+      button.addEventListener('click', async (e) => {
+        const btn = e.target as HTMLButtonElement;
+        const productData = {
+          id: btn.dataset.productId,
+          name: btn.dataset.productName,
+          price: parseFloat(btn.dataset.price || '0'),
+          quantity: 1,
+          stripePriceId: btn.dataset.stripePriceId,
+        };
+        
+        try {
+          btn.disabled = true;
+          btn.textContent = 'Adding...';
+          
+          const response = await fetch('/api/cart/add', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(productData),
+          });
+          
+          if (response.ok) {
+            const cart = await response.json();
+            btn.textContent = '✓ Added!';
+            
+            // Update cart count if you have a cart indicator
+            const cartCount = document.querySelector('.cart-count');
+            if (cartCount) {
+              const totalItems = cart.items.reduce((sum: number, item: any) => sum + item.quantity, 0);
+              cartCount.textContent = totalItems.toString();
+            }
+            
+            setTimeout(() => {
+              btn.textContent = 'Add to Cart';
+              btn.disabled = false;
+            }, 2000);
+          } else {
+            throw new Error('Failed to add to cart');
+          }
+        } catch (error) {
+          console.error('Error adding to cart:', error);
+          btn.textContent = 'Error!';
+          setTimeout(() => {
+            btn.textContent = 'Add to Cart';
+            btn.disabled = false;
+          }, 2000);
+        }
+      });
+    });
+  });
+</script>
+
+<style>
+  .add-to-cart-btn {
+    background: #0070f3;
+    color: white;
+    border: none;
+    padding: 0.75rem 1.5rem;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 1rem;
+    font-weight: 500;
+    transition: all 0.2s;
+  }
+  
+  .add-to-cart-btn:hover:not(:disabled) {
+    background: #0051cc;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(0, 112, 243, 0.3);
+  }
+  
+  .add-to-cart-btn:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
+  }
+</style>

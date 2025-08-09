@@ -1,0 +1,271 @@
+---
+// Cart page
+---
+
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>Shopping Cart - WorkReform Store</title>
+    <script src="https://js.stripe.com/v3/"></script>
+  </head>
+  <body>
+    <div class="container">
+      <h1>Shopping Cart</h1>
+      <div id="cart-items"></div>
+      <div id="cart-summary">
+        <h2>Total: $<span id="cart-total">0.00</span></h2>
+        <button id="checkout-btn" class="checkout-btn">Proceed to Checkout</button>
+      </div>
+      <a href="/" class="back-link">← Continue Shopping</a>
+    </div>
+  </body>
+</html>
+
+<script>
+  let cart = { items: [], total: 0 };
+
+  async function loadCart() {
+    try {
+      const response = await fetch('/api/cart/get');
+      if (response.ok) {
+        cart = await response.json();
+        renderCart();
+      }
+    } catch (error) {
+      console.error('Failed to load cart:', error);
+    }
+  }
+
+  function renderCart() {
+    const itemsContainer = document.getElementById('cart-items');
+    const totalElement = document.getElementById('cart-total');
+    
+    if (!itemsContainer || !totalElement) return;
+    
+    if (cart.items.length === 0) {
+      itemsContainer.innerHTML = '<p class="empty-cart">Your cart is empty</p>';
+      document.getElementById('checkout-btn')?.setAttribute('disabled', 'true');
+    } else {
+      itemsContainer.innerHTML = cart.items.map(item => `
+        <div class="cart-item">
+          <div class="item-info">
+            <h3>${item.name}</h3>
+            <p class="item-price">$${item.price.toFixed(2)}</p>
+          </div>
+          <div class="item-quantity">
+            <button onclick="updateQuantity('${item.id}', ${item.quantity - 1})">-</button>
+            <span>${item.quantity}</span>
+            <button onclick="updateQuantity('${item.id}', ${item.quantity + 1})">+</button>
+          </div>
+          <div class="item-total">
+            $${(item.price * item.quantity).toFixed(2)}
+          </div>
+          <button class="remove-btn" onclick="removeItem('${item.id}')">×</button>
+        </div>
+      `).join('');
+      document.getElementById('checkout-btn')?.removeAttribute('disabled');
+    }
+    
+    totalElement.textContent = cart.total.toFixed(2);
+  }
+
+  window.updateQuantity = async (itemId, newQuantity) => {
+    if (newQuantity < 1) {
+      return removeItem(itemId);
+    }
+    
+    try {
+      const response = await fetch('/api/cart/update', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: itemId, quantity: newQuantity }),
+      });
+      
+      if (response.ok) {
+        cart = await response.json();
+        renderCart();
+      }
+    } catch (error) {
+      console.error('Failed to update quantity:', error);
+    }
+  };
+
+  window.removeItem = async (itemId) => {
+    try {
+      const response = await fetch('/api/cart/remove', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: itemId }),
+      });
+      
+      if (response.ok) {
+        cart = await response.json();
+        renderCart();
+      }
+    } catch (error) {
+      console.error('Failed to remove item:', error);
+    }
+  };
+
+  document.getElementById('checkout-btn')?.addEventListener('click', async () => {
+    const btn = document.getElementById('checkout-btn') as HTMLButtonElement;
+    if (!btn) return;
+    
+    btn.disabled = true;
+    btn.textContent = 'Creating checkout session...';
+    
+    try {
+      const response = await fetch('/api/checkout/session', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+      });
+      
+      if (response.ok) {
+        const { url } = await response.json();
+        window.location.href = url;
+      } else {
+        throw new Error('Failed to create checkout session');
+      }
+    } catch (error) {
+      console.error('Checkout error:', error);
+      btn.textContent = 'Error - Try again';
+      setTimeout(() => {
+        btn.disabled = false;
+        btn.textContent = 'Proceed to Checkout';
+      }, 3000);
+    }
+  });
+
+  // Load cart on page load
+  loadCart();
+</script>
+
+<style>
+  body {
+    font-family: system-ui, -apple-system, sans-serif;
+    margin: 0;
+    padding: 0;
+    background: #f5f5f5;
+  }
+  
+  .container {
+    max-width: 800px;
+    margin: 2rem auto;
+    padding: 2rem;
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  }
+  
+  h1 {
+    color: #333;
+    margin-bottom: 2rem;
+  }
+  
+  .cart-item {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem;
+    border-bottom: 1px solid #eee;
+  }
+  
+  .item-info {
+    flex: 1;
+  }
+  
+  .item-info h3 {
+    margin: 0 0 0.5rem 0;
+    font-size: 1.1rem;
+  }
+  
+  .item-price {
+    color: #666;
+    margin: 0;
+  }
+  
+  .item-quantity {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  
+  .item-quantity button {
+    width: 30px;
+    height: 30px;
+    border: 1px solid #ddd;
+    background: white;
+    cursor: pointer;
+    border-radius: 4px;
+  }
+  
+  .item-quantity button:hover {
+    background: #f0f0f0;
+  }
+  
+  .item-total {
+    min-width: 80px;
+    text-align: right;
+    font-weight: 600;
+  }
+  
+  .remove-btn {
+    width: 30px;
+    height: 30px;
+    border: none;
+    background: #ff4444;
+    color: white;
+    cursor: pointer;
+    border-radius: 4px;
+    font-size: 1.2rem;
+  }
+  
+  .remove-btn:hover {
+    background: #cc0000;
+  }
+  
+  #cart-summary {
+    margin-top: 2rem;
+    padding-top: 2rem;
+    border-top: 2px solid #333;
+    text-align: right;
+  }
+  
+  .checkout-btn {
+    background: #0070f3;
+    color: white;
+    border: none;
+    padding: 1rem 2rem;
+    font-size: 1.1rem;
+    border-radius: 6px;
+    cursor: pointer;
+    margin-top: 1rem;
+  }
+  
+  .checkout-btn:hover:not(:disabled) {
+    background: #0051cc;
+  }
+  
+  .checkout-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  
+  .empty-cart {
+    text-align: center;
+    padding: 3rem;
+    color: #666;
+  }
+  
+  .back-link {
+    display: inline-block;
+    margin-top: 2rem;
+    color: #0070f3;
+    text-decoration: none;
+  }
+  
+  .back-link:hover {
+    text-decoration: underline;
+  }
+</style>

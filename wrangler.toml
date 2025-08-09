@@ -1,0 +1,43 @@
+name = "workreform-store"
+main = "dist/_worker.js"
+compatibility_date = "2025-06-30"
+
+[site]
+bucket = "./dist"
+
+[env.production]
+vars = { ENVIRONMENT = "production" }
+
+
+# D1 database for orders and customer data
+[[d1_databases]]
+binding = "DB"
+database_name = "workreform-store"
+database_id = "YOUR_D1_DATABASE_ID"
+
+# Durable Objects for cart management
+[[durable_objects.bindings]]
+name = "CART"
+class_name = "CartDurableObject"
+
+# Migration to register the Durable Object class
+[[migrations]]
+tag = "v1"
+new_classes = ["CartDurableObject"]
+
+# Queue for processing orders
+[[queues.producers]]
+queue = "order-processing"
+binding = "ORDER_QUEUE"
+
+[[queues.consumers]]
+queue = "order-processing"
+max_batch_size = 10
+max_batch_timeout = 30
+max_retries = 3
+dead_letter_queue = "order-dlq"
+
+# Dead letter queue for failed orders
+[[queues.producers]]
+queue = "order-dlq"
+binding = "ORDER_DLQ"

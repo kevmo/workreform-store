@@ -1,0 +1,288 @@
+---
+---
+
+<div id="cart-widget" class="cart-widget">
+  <button id="cart-toggle" class="cart-toggle">
+    Cart (<span id="cart-count">0</span>)
+  </button>
+  
+  <div id="cart-dropdown" class="cart-dropdown hidden">
+    <h3>Shopping Cart</h3>
+    <div id="cart-items" class="cart-items">
+      <p class="empty-cart">Your cart is empty</p>
+    </div>
+    <div class="cart-total hidden">
+      <strong>Total:</strong> $<span id="cart-total">0.00</span>
+    </div>
+    <button id="checkout-btn" class="checkout-btn hidden">
+      Proceed to Checkout
+    </button>
+  </div>
+</div>
+
+<style>
+  .cart-widget {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    z-index: 1000;
+  }
+  
+  .cart-toggle {
+    background: #333;
+    color: white;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 16px;
+  }
+  
+  .cart-toggle:hover {
+    background: #555;
+  }
+  
+  .cart-dropdown {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    margin-top: 10px;
+    background: white;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    padding: 20px;
+    min-width: 300px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+  }
+  
+  .cart-dropdown.hidden {
+    display: none;
+  }
+  
+  .cart-items {
+    max-height: 300px;
+    overflow-y: auto;
+    margin: 15px 0;
+  }
+  
+  .cart-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid #eee;
+  }
+  
+  .cart-item:last-child {
+    border-bottom: none;
+  }
+  
+  .cart-item-info {
+    flex: 1;
+  }
+  
+  .cart-item-name {
+    font-weight: 600;
+    margin-bottom: 5px;
+  }
+  
+  .cart-item-price {
+    color: #666;
+    font-size: 14px;
+  }
+  
+  .cart-item-quantity {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  
+  .quantity-btn {
+    background: #f0f0f0;
+    border: none;
+    width: 24px;
+    height: 24px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  
+  .quantity-btn:hover {
+    background: #e0e0e0;
+  }
+  
+  .cart-total {
+    padding-top: 15px;
+    margin-top: 15px;
+    border-top: 1px solid #eee;
+    text-align: right;
+  }
+  
+  .checkout-btn {
+    width: 100%;
+    background: #0066cc;
+    color: white;
+    border: none;
+    padding: 12px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 16px;
+    margin-top: 15px;
+  }
+  
+  .checkout-btn:hover {
+    background: #0052a3;
+  }
+  
+  .empty-cart {
+    text-align: center;
+    color: #666;
+    padding: 20px 0;
+  }
+</style>
+
+<script>
+  class CartManager {
+    constructor() {
+      this.cartData = { items: [], total: 0 };
+      this.init();
+    }
+    
+    async init() {
+      await this.loadCart();
+      this.setupEventListeners();
+    }
+    
+    setupEventListeners() {
+      // Toggle cart dropdown
+      document.getElementById('cart-toggle')?.addEventListener('click', () => {
+        document.getElementById('cart-dropdown')?.classList.toggle('hidden');
+      });
+      
+      // Close cart when clicking outside
+      document.addEventListener('click', (e) => {
+        const widget = document.getElementById('cart-widget');
+        if (!widget?.contains(e.target)) {
+          document.getElementById('cart-dropdown')?.classList.add('hidden');
+        }
+      });
+      
+      // Checkout button
+      document.getElementById('checkout-btn')?.addEventListener('click', () => {
+        this.checkout();
+      });
+      
+      // Listen for add to cart events
+      window.addEventListener('add-to-cart', async (e) => {
+        await this.addItem(e.detail);
+      });
+    }
+    
+    async loadCart() {
+      try {
+        const response = await fetch('/api/cart/get');
+        if (response.ok) {
+          this.cartData = await response.json();
+          this.updateUI();
+        }
+      } catch (error) {
+        console.error('Failed to load cart:', error);
+      }
+    }
+    
+    async addItem(item) {
+      try {
+        const response = await fetch('/api/cart/add', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(item),
+        });
+        
+        if (response.ok) {
+          this.cartData = await response.json();
+          this.updateUI();
+          document.getElementById('cart-dropdown')?.classList.remove('hidden');
+        }
+      } catch (error) {
+        console.error('Failed to add item:', error);
+      }
+    }
+    
+    async updateQuantity(itemId, quantity) {
+      try {
+        const response = await fetch('/api/cart/update', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: itemId, quantity }),
+        });
+        
+        if (response.ok) {
+          this.cartData = await response.json();
+          this.updateUI();
+        }
+      } catch (error) {
+        console.error('Failed to update quantity:', error);
+      }
+    }
+    
+    updateUI() {
+      // Update count
+      document.getElementById('cart-count').textContent = 
+        this.cartData.items.reduce((sum, item) => sum + item.quantity, 0);
+      
+      // Update items list
+      const itemsContainer = document.getElementById('cart-items');
+      if (this.cartData.items.length === 0) {
+        itemsContainer.innerHTML = '<p class="empty-cart">Your cart is empty</p>';
+        document.getElementById('cart-total').parentElement.classList.add('hidden');
+        document.getElementById('checkout-btn').classList.add('hidden');
+      } else {
+        itemsContainer.innerHTML = this.cartData.items.map(item => `
+          <div class="cart-item">
+            <div class="cart-item-info">
+              <div class="cart-item-name">${item.name}</div>
+              <div class="cart-item-price">$${item.price.toFixed(2)}</div>
+            </div>
+            <div class="cart-item-quantity">
+              <button class="quantity-btn" onclick="cart.updateQuantity('${item.id}', ${item.quantity - 1})">-</button>
+              <span>${item.quantity}</span>
+              <button class="quantity-btn" onclick="cart.updateQuantity('${item.id}', ${item.quantity + 1})">+</button>
+            </div>
+          </div>
+        `).join('');
+        
+        // Update total
+        document.getElementById('cart-total').textContent = this.cartData.total.toFixed(2);
+        document.getElementById('cart-total').parentElement.classList.remove('hidden');
+        document.getElementById('checkout-btn').classList.remove('hidden');
+      }
+    }
+    
+    async checkout() {
+      try {
+        const response = await fetch('/api/checkout/create', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            items: this.cartData.items,
+            customerEmail: '', // Could prompt for email
+          }),
+        });
+        
+        if (response.ok) {
+          const { url } = await response.json();
+          window.location.href = url;
+        }
+      } catch (error) {
+        console.error('Checkout failed:', error);
+        alert('Checkout failed. Please try again.');
+      }
+    }
+  }
+  
+  // Initialize cart
+  window.cart = new CartManager();
+</script>

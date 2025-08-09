@@ -1,0 +1,80 @@
+---
+import { getCollection } from 'astro:content';
+import AddToCart from '../components/AddToCart.astro';
+
+const products = await getCollection('products');
+---
+
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<meta name="viewport" content="width=device-width" />
+		<meta name="generator" content={Astro.generator} />
+		<title>WorkReform Store</title>
+	</head>
+	<body>
+		<h1>WorkReform Store</h1>
+		<div class="products">
+			{products.map((product) => (
+				<div class="product-card">
+					<h2>{product.data.title}</h2>
+					<p class="price">${product.data.price}</p>
+					<p>{product.data.description}</p>
+					<a href={`/products/${product.slug}`}>View Details</a>
+					<AddToCart 
+						productId={product.data.sku}
+						productName={product.data.title}
+						price={product.data.price}
+						stripePriceId={product.data.stripePriceId}
+					/>
+				</div>
+			))}
+		</div>
+	</body>
+</html>
+
+<style>
+	body {
+		font-family: system-ui, sans-serif;
+		margin: 0;
+		padding: 2rem;
+	}
+	.products {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+		gap: 2rem;
+		margin-top: 2rem;
+	}
+	.product-card {
+		border: 1px solid #ddd;
+		padding: 1.5rem;
+		border-radius: 8px;
+	}
+	.price {
+		font-size: 1.5rem;
+		color: #0070f3;
+		font-weight: bold;
+	}
+	button {
+		background: #0070f3;
+		color: white;
+		border: none;
+		padding: 0.5rem 1rem;
+		border-radius: 4px;
+		cursor: pointer;
+		margin-top: 1rem;
+	}
+	button:hover {
+		background: #0051cc;
+	}
+	a {
+		color: #0070f3;
+		text-decoration: none;
+		display: inline-block;
+		margin-top: 0.5rem;
+	}
+	a:hover {
+		text-decoration: underline;
+	}
+</style>
