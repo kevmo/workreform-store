@@ -50,18 +50,18 @@ export class CartDurableObject {
     const path = url.pathname;
 
     await this.loadCart();
-    
+
     // Aggressive auto-expire: 30 minutes for ANY cart
-    const TTL_MINUTES = 30;
+    const TTL_MINUTES = 100;
     const expirationTime = this.cart.updatedAt + (TTL_MINUTES * 60 * 1000);
     if (Date.now() > expirationTime) {
       await this.clearCart();
-      return new Response(JSON.stringify({ error: 'Cart expired' }), { 
+      return new Response(JSON.stringify({ error: 'Cart expired' }), {
         status: 410,
         headers: { 'Content-Type': 'application/json' },
       });
     }
-    
+
     // Always schedule self-destruct alarm after inactivity
     await this.state.storage.setAlarm(Date.now() + TTL_MINUTES * 60 * 1000);
 
@@ -95,17 +95,17 @@ export class CartDurableObject {
 
   async addItem(request: Request): Promise<Response> {
     const item = await request.json() as CartItem;
-    
+
     const existingIndex = this.cart.items.findIndex(i => i.id === item.id);
     if (existingIndex >= 0) {
       this.cart.items[existingIndex].quantity += item.quantity;
     } else {
       this.cart.items.push(item);
     }
-    
+
     this.calculateTotal();
     await this.saveCart();
-    
+
     return new Response(JSON.stringify(this.cart), {
       headers: { 'Content-Type': 'application/json' },
     });
@@ -116,7 +116,7 @@ export class CartDurableObject {
     this.cart.items = this.cart.items.filter(item => item.id !== id);
     this.calculateTotal();
     await this.saveCart();
-    
+
     return new Response(JSON.stringify(this.cart), {
       headers: { 'Content-Type': 'application/json' },
     });
@@ -125,7 +125,7 @@ export class CartDurableObject {
   async updateQuantity(request: Request): Promise<Response> {
     const { id, quantity } = await request.json();
     const item = this.cart.items.find(i => i.id === id);
-    
+
     if (item) {
       if (quantity <= 0) {
         this.cart.items = this.cart.items.filter(i => i.id !== id);
@@ -135,7 +135,7 @@ export class CartDurableObject {
       this.calculateTotal();
       await this.saveCart();
     }
-    
+
     return new Response(JSON.stringify(this.cart), {
       headers: { 'Content-Type': 'application/json' },
     });
@@ -155,7 +155,7 @@ export class CartDurableObject {
       updatedAt: Date.now(),
     };
     await this.saveCart();
-    
+
     return new Response(JSON.stringify(this.cart), {
       headers: { 'Content-Type': 'application/json' },
     });
@@ -167,7 +167,7 @@ export class CartDurableObject {
       0
     );
   }
-  
+
   async alarm() {
     // Auto-delete the entire Durable Object after TTL
     await this.state.storage.deleteAll();

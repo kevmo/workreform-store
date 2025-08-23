@@ -5,7 +5,7 @@ price: 15.00
 image: "/images/mug.jpg"
 category: "Accessories"
 stock: 50
-featured: true
+featured: false
 sku: "PROD-002"
 stripeProductId: "prod_SphJ3ji8BpDtiK"
 stripePriceId: "price_1Ru1vBPEKAu5kslkQ5yDKU71"

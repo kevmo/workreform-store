@@ -13,7 +13,7 @@ vars = { ENVIRONMENT = "production" }
 [[d1_databases]]
 binding = "DB"
 database_name = "workreform-store"
-database_id = "YOUR_D1_DATABASE_ID"
+database_id = "c0addc99-fe37-463c-9369-faa20b9209cf"
 
 # Durable Objects for cart management
 [[durable_objects.bindings]]

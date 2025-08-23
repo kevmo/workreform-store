@@ -2,7 +2,8 @@
 import { getCollection } from 'astro:content';
 import AddToCart from '../components/AddToCart.astro';
 
-const products = await getCollection('products');
+const allProducts = await getCollection('products');
+const products = allProducts.filter(product => product.data.featured);
 ---
 
 <html lang="en">

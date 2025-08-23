@@ -5,12 +5,12 @@ A modern, serverless e-commerce store built with Astro, Cloudflare Workers, and 
 ## 🚀 Features
 
 - **Static Site Generation** with Astro for blazing-fast page loads
-- **Serverless API** powered by Cloudflare Workers (not Pages)
+- **Serverless API** powered by Cloudflare Workers
 - **Real-time Cart** using Durable Objects (auto-expires after 30 minutes)
 - **Secure Payments** via Stripe Checkout
 - **Async Order Processing** with Cloudflare Queues
 - **Order Management** stored in Cloudflare D1 (SQLite)
-- **Webhook Handling** for payment events
+- **Webhook Handling** for payment eventse
 - **Automatic Retries** with dead letter queue for failed orders
 
 ## 🏗️ Architecture

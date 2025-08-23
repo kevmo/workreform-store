@@ -5,7 +5,7 @@ price: 25.00
 image: "/images/tshirt.jpg"
 category: "Apparel"
 stock: 100
-featured: true
+featured: false
 sku: "PROD-001"
 stripeProductId: "prod_SphJjGkdfmlDJW"
 stripePriceId: "price_1Ru1v5PEKAu5kslkZc3JQOf4"

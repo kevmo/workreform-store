@@ -1,7 +1,11 @@
 import { defineCollection, z } from 'astro:content';
+import { glob } from 'astro/loaders';
 
 const products = defineCollection({
-  type: 'content',
+  loader: glob({
+    pattern: '**/*.md',
+    base: './src/content/products'
+  }),
   schema: z.object({
     title: z.string(),
     description: z.string(),
@@ -11,6 +15,8 @@ const products = defineCollection({
     stock: z.number(),
     featured: z.boolean().default(false),
     sku: z.string(),
+    stripeProductId: z.string(),
+    stripePriceId: z.string(),
   }),
 });
 

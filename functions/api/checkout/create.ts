@@ -8,6 +8,32 @@ export async function onRequestPost(context: any) {
     const cookies = request.headers.get('Cookie') || '';
     const sessionId = cookies.match(/cart_session=([^;]+)/)?.[1];
     
+    // Build line items including shipping
+    const allItems = [
+      ...items,
+      { name: 'Shipping', price: 3, quantity: 1 }
+    ];
+    
+    const lineItems = allItems.reduce((params, item, index) => {
+      const prefix = `line_items[${index}]`;
+      params[`${prefix}[quantity]`] = item.quantity;
+      
+      if (item.stripePriceId) {
+        // Use existing price ID if available
+        params[`${prefix}[price]`] = item.stripePriceId;
+      } else {
+        // Create price data on the fly
+        params[`${prefix}[price_data][currency]`] = 'usd';
+        params[`${prefix}[price_data][unit_amount]`] = Math.round(item.price * 100);
+        params[`${prefix}[price_data][product_data][name]`] = item.name;
+        if (item.description) {
+          params[`${prefix}[price_data][product_data][description]`] = item.description;
+        }
+      }
+      
+      return params;
+    }, {} as any);
+    
     const response = await fetch('https://api.stripe.com/v1/checkout/sessions', {
       method: 'POST',
       headers: {
@@ -21,13 +47,7 @@ export async function onRequestPost(context: any) {
         'cancel_url': `${new URL(request.url).origin}/cart`,
         'customer_email': customerEmail || '',
         'metadata[cart_session]': sessionId || '',
-        ...items.flatMap((item: any, index: number) => ({
-          [`line_items[${index}][price_data][currency]`]: 'usd',
-          [`line_items[${index}][price_data][product_data][name]`]: item.name,
-          [`line_items[${index}][price_data][product_data][description]`]: item.description || '',
-          [`line_items[${index}][price_data][unit_amount]`]: Math.round(item.price * 100),
-          [`line_items[${index}][quantity]`]: item.quantity,
-        })),
+        ...lineItems,
       }),
     });
     
